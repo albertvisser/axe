@@ -35,14 +35,14 @@ class TestGui:
         assert testobj.editable
         assert capsys.readouterr().out == (
                 "called app.__init__ with args ()\n"
-                "called frame.__init__ with args () {'parent': None, 'pos': (2, 2)}\n")
+                "called Gui.__init__ with args () {'parent': None, 'pos': (2, 2)}\n")
         testobj = testee.Gui(parent='editor', fn='xxxx', readonly=True)
         assert testobj.editor == 'editor'
         assert testobj.fn == 'xxxx'
         assert not testobj.editable
         assert capsys.readouterr().out == (
                 "called app.__init__ with args ()\n"
-                "called frame.__init__ with args () {'parent': None, 'pos': (2, 2)}\n")
+                "called Gui.__init__ with args () {'parent': None, 'pos': (2, 2)}\n")
 
     def test_go(self, monkeypatch, capsys):
         """unittest for Gui.go
@@ -52,7 +52,7 @@ class TestGui:
         testobj.app = mockwx.MockApp()
         assert capsys.readouterr().out == "called app.__init__ with args ()\n"
         testobj.go()
-        assert capsys.readouterr().out == ("called frame.Show\n"
+        assert capsys.readouterr().out == ("called Gui.Show\n"
                                            "called app.MainLoop\n")
 
     def test_on_doubleclick(self, monkeypatch, capsys):
@@ -61,16 +61,19 @@ class TestGui:
         def mock_edit():
             print('called Gui.edit')
         def mock_hittest(*args):
-            print('called tree.HitTest with args', args)
+            print('called Tree.HitTest with args', args)
             return 'topitem', 0
         def mock_hittest_2(*args):
-            print('called tree.HitTest with args', args)
+            print('called Tree.HitTest with args', args)
+            return 'topitem', 0
+        def mock_hittest_3(*args):
+            print('called Tree.HitTest with args', args)
             return 'item', 0
         def mock_get(*args):
             print('called tree.GetItemText with args', args)
             return '<> itemtext'
         def mock_count(*args):
-            print('called tree.GetChildrenCount with args', args)
+            print('called Tree.GetChildrenCount with args', args)
             return 1
         event = mockwx.MockEvent()
         assert capsys.readouterr().out == "called event.__init__ with args ()\n"
@@ -78,24 +81,25 @@ class TestGui:
         testobj.parent = types.SimpleNamespace(elstart='<>')
         testobj.tree = mockwx.MockTree()
         assert capsys.readouterr().out == "called Tree.__init__ with args () {}\n"
+        testobj.tree.HitTest = mock_hittest
         testobj.top = 'topitem'
         testobj.edit = mock_edit
         testobj.on_doubleclick(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
-                "called tree.HitTest with args ('position',)\n"
-                "called event.Skip\n")
-        testobj.tree.HitTest = mock_hittest
-        testobj.on_doubleclick(event)
-        assert capsys.readouterr().out == (
-                "called event.GetPosition\n"
-                "called tree.HitTest with args ('position',)\n"
+                "called Tree.HitTest with args ('position',)\n"
                 "called event.Skip\n")
         testobj.tree.HitTest = mock_hittest_2
         testobj.on_doubleclick(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
-                "called tree.HitTest with args ('position',)\n"
+                "called Tree.HitTest with args ('position',)\n"
+                "called event.Skip\n")
+        testobj.tree.HitTest = mock_hittest_3
+        testobj.on_doubleclick(event)
+        assert capsys.readouterr().out == (
+                "called event.GetPosition\n"
+                "called Tree.HitTest with args ('position',)\n"
                 "called tree.GetItemText with args ('item',)\n"
                 "called Gui.edit\n"
                 "called event.Skip\n")
@@ -103,7 +107,7 @@ class TestGui:
         testobj.on_doubleclick(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
-                "called tree.HitTest with args ('position',)\n"
+                "called Tree.HitTest with args ('position',)\n"
                 "called tree.GetItemText with args ('item',)\n"
                 "called Tree.GetChildrenCount with args ('item',)\n"
                 "called Gui.edit\n"
@@ -112,9 +116,9 @@ class TestGui:
         testobj.on_doubleclick(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
-                "called tree.HitTest with args ('position',)\n"
+                "called Tree.HitTest with args ('position',)\n"
                 "called tree.GetItemText with args ('item',)\n"
-                "called tree.GetChildrenCount with args ('item',)\n"
+                "called Tree.GetChildrenCount with args ('item',)\n"
                 "called event.Skip\n")
 
     def test_on_rightdown(self, monkeypatch, capsys):
@@ -124,6 +128,9 @@ class TestGui:
             print('called tree.HitTest with args', args)
             return 'topitem', 0
         def mock_hittest_2(*args):
+            print('called tree.HitTest with args', args)
+            return 'topitem', 0
+        def mock_hittest_3(*args):
             print('called tree.HitTest with args', args)
             return 'item', 0
         def mock_init(**kwargs):
@@ -138,6 +145,7 @@ class TestGui:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.tree = mockwx.MockTree()
         assert capsys.readouterr().out == "called Tree.__init__ with args () {}\n"
+        testobj.tree.HitTest = mock_hittest
         testobj.top = 'topitem'
         testobj.init_menus = mock_init
         testobj.PopupMenu = mock_popup
@@ -145,12 +153,12 @@ class TestGui:
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
                 "called tree.HitTest with args ('position',)\n")
-        testobj.tree.HitTest = mock_hittest
+        testobj.tree.HitTest = mock_hittest_2
         testobj.on_rightdown(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
                 "called tree.HitTest with args ('position',)\n")
-        testobj.tree.HitTest = mock_hittest_2
+        testobj.tree.HitTest = mock_hittest_3
         testobj.on_rightdown(event)
         assert capsys.readouterr().out == (
                 "called event.GetPosition\n"
@@ -803,65 +811,65 @@ class TestGui:
         assert isinstance(testobj.icon, testee.wx.Icon)
         assert capsys.readouterr().out == (
                 "called Icon.__init__ with args ('appicon', 3)\n"
-                "called Frame.SetIcon with args (Icon created from 'appicon',)\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_CLOSE}, {testobj.afsl})\n"
+                "called Gui.SetIcon with args (Icon created from 'appicon',)\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_CLOSE}, {testobj.afsl}) {{}}\n"
                 f"called StatusBar.__init__ with args ({testobj},)\n"
-                f"called Frame.GetStatusBar with args ({testobj.statusbar},)\n"
-                "called Frame.SetStatusText with args ('Ready.',)\n"
+                f"called Gui.GetStatusBar with args ({testobj.statusbar},)\n"
+                "called Gui.SetStatusText with args ('Ready.',)\n"
                 "called MenuBar.__init__ with args ()\n"
                 "called MainGui.init_menus\n"
                 "called menubar.Append with args ('filemenu', '&File')\n"
                 "called menubar.Append with args ('viewmenu', '&View')\n"
                 "called menubar.Append with args ('searchmenu', '&Search')\n"
-                "called Frame.SetMenuBar with args (A MenuBar,)\n"
+                "called Gui.SetMenuBar with args (A MenuBar,)\n"
                 f"called Tree.__init__ with args ({testobj},) {{'size': (820, 808)}}\n"
-                "called tree.Bind with args"
-                f" ({testee.wx.EVT_LEFT_DCLICK}, {testobj.on_doubleclick})\n"
-                "called tree.Bind with args"
-                f" ({testee.wx.EVT_RIGHT_DOWN}, {testobj.on_rightdown})\n"
-                f"called tree.Bind with args ({testee.wx.EVT_KEY_UP}, {testobj.on_keyup})\n"
+                "called Tree.Bind with args"
+                f" ({testee.wx.EVT_LEFT_DCLICK}, {testobj.on_doubleclick}) {{}}\n"
+                "called Tree.Bind with args"
+                f" ({testee.wx.EVT_RIGHT_DOWN}, {testobj.on_rightdown}) {{}}\n"
+                f"called Tree.Bind with args ({testee.wx.EVT_KEY_UP}, {testobj.on_keyup}) {{}}\n"
                 "called BoxSizer.__init__ with args (8,)\n"
                 "called BoxSizer.__init__ with args (4,)\n"
-                "called hori sizer.Add with args MockTree (1, 8192)\n"
-                "called vert sizer.Add with args MockBoxSizer (1, 8192)\n"
-                "called Frame.SetSizer with args (vert sizer,)\n"
-                "called Frame.SetAutoLayout with args (True,)\n"
+                "called hori sizer.Add with args Tree (1, 8192)\n"
+                "called vert sizer.Add with args BoxSizer (1, 8192)\n"
+                "called Gui.SetSizer with args (vert sizer,)\n"
+                "called Gui.SetAutoLayout with args (True,)\n"
                 f"called vert sizer.SetSizeHints with args ({testobj},)\n"
                 f"called vert sizer.Fit with args ({testobj},)\n"
-                "called Frame.Layout with args ()\n"
-                "called tree.SetFocus\n")
+                "called Gui.Layout with args ()\n"
+                "called Tree.SetFocus\n")
         testobj.editable = True
         testobj.setup_display()
         assert capsys.readouterr().out == (
                 "called Icon.__init__ with args ('appicon', 3)\n"
-                "called Frame.SetIcon with args (Icon created from 'appicon',)\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_CLOSE}, {testobj.afsl})\n"
+                "called Gui.SetIcon with args (Icon created from 'appicon',)\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_CLOSE}, {testobj.afsl}) {{}}\n"
                 f"called StatusBar.__init__ with args ({testobj},)\n"
-                f"called Frame.GetStatusBar with args ({testobj.statusbar},)\n"
-                "called Frame.SetStatusText with args ('Ready.',)\n"
+                f"called Gui.GetStatusBar with args ({testobj.statusbar},)\n"
+                "called Gui.SetStatusText with args ('Ready.',)\n"
                 "called MenuBar.__init__ with args ()\n"
                 "called MainGui.init_menus\n"
                 "called menubar.Append with args ('filemenu', '&File')\n"
                 "called menubar.Append with args ('viewmenu', '&View')\n"
                 "called menubar.Append with args ('editmenu', '&Edit')\n"
                 "called menubar.Append with args ('searchmenu', '&Search')\n"
-                "called Frame.SetMenuBar with args (A MenuBar,)\n"
+                "called Gui.SetMenuBar with args (A MenuBar,)\n"
                 f"called Tree.__init__ with args ({testobj},) {{'size': (820, 808)}}\n"
-                "called tree.Bind with args"
-                f" ({testee.wx.EVT_LEFT_DCLICK}, {testobj.on_doubleclick})\n"
-                "called tree.Bind with args"
-                f" ({testee.wx.EVT_RIGHT_DOWN}, {testobj.on_rightdown})\n"
-                f"called tree.Bind with args ({testee.wx.EVT_KEY_UP}, {testobj.on_keyup})\n"
+                "called Tree.Bind with args"
+                f" ({testee.wx.EVT_LEFT_DCLICK}, {testobj.on_doubleclick}) {{}}\n"
+                "called Tree.Bind with args"
+                f" ({testee.wx.EVT_RIGHT_DOWN}, {testobj.on_rightdown}) {{}}\n"
+                f"called Tree.Bind with args ({testee.wx.EVT_KEY_UP}, {testobj.on_keyup}) {{}}\n"
                 "called BoxSizer.__init__ with args (8,)\n"
                 "called BoxSizer.__init__ with args (4,)\n"
-                "called hori sizer.Add with args MockTree (1, 8192)\n"
-                "called vert sizer.Add with args MockBoxSizer (1, 8192)\n"
-                "called Frame.SetSizer with args (vert sizer,)\n"
-                "called Frame.SetAutoLayout with args (True,)\n"
+                "called hori sizer.Add with args Tree (1, 8192)\n"
+                "called vert sizer.Add with args BoxSizer (1, 8192)\n"
+                "called Gui.SetSizer with args (vert sizer,)\n"
+                "called Gui.SetAutoLayout with args (True,)\n"
                 f"called vert sizer.SetSizeHints with args ({testobj},)\n"
                 f"called vert sizer.Fit with args ({testobj},)\n"
-                "called Frame.Layout with args ()\n"
-                "called tree.SetFocus\n"
+                "called Gui.Layout with args ()\n"
+                "called Tree.SetFocus\n"
                 "called MainGui.enable_pasteitems with args (False,)\n"
                 "called editor.mark_dirty with args (False,)\n")
 
@@ -871,15 +879,15 @@ class TestGui:
         monkeypatch.setattr(testee.wx.Frame, 'SetTitle', mockwx.MockFrame.SetTitle)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.set_windowtitle('text')
-        assert capsys.readouterr().out == "called Frame.SetTitle with args ('text',)\n"
+        assert capsys.readouterr().out == "called Gui.SetTitle with args ('text',)\n"
 
     def test_get_windowtitle(self, monkeypatch, capsys):
         """unittest for Gui.get_windowtitle
         """
         monkeypatch.setattr(testee.wx.Frame, 'GetTitle', mockwx.MockFrame.GetTitle)
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_windowtitle() == "frame title"
-        assert capsys.readouterr().out == "called Frame.GetTitle with args ()\n"
+        assert testobj.get_windowtitle() == "Gui title"
+        assert capsys.readouterr().out == "called Gui.GetTitle with args ()\n"
 
     def test_init_menus(self, monkeypatch, capsys):
         """unittest for Gui.init_menus
@@ -945,10 +953,10 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'text1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback1') {{}}\n"
                 "called menu.Append with args (-1, 'text2\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback2') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('wrong',)\n")
@@ -966,10 +974,10 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'text1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback1') {{}}\n"
                 "called menu.Append with args (-1, 'text2\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback2') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('wrong',)\n")
@@ -988,10 +996,10 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'text1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback1') {{}}\n"
                 "called menu.Append with args (-1, 'text2\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback2') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('wrong',)\n")
@@ -1009,10 +1017,10 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'text1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback1') {{}}\n"
                 "called menu.Append with args (-1, 'text2\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'callback2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'callback2') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('wrong',)\n"
@@ -1072,50 +1080,50 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'tf1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf1') {{}}\n"
                 "called menu.Append with args (-1, 'tf2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf2') {{}}\n"
                 "called menu.Append with args (-1, 'tv1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cv1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cv1') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('yyy',)\n"
                 "called menu.Append with args (-1, 'te1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce1') {{}}\n"
                 "called menu.Append with args (-1, 'te2')\n"
                 "called MenuItem.__init__ with args () {}\n"
                 "called menu.AppendSeparator with args ()\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce2') {{}}\n"
                 "called menu.Append with args (-1, 'te3')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce3')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce3') {{}}\n"
                 "called menu.Append with args (-1, 'te4')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce4')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce4') {{}}\n"
                 "called menu.Append with args (-1, 'te5')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce5')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce5') {{}}\n"
                 "called menu.Append with args (-1, 'te6')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce6')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce6') {{}}\n"
                 "called menu.Append with args (-1, 'te7')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce7')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce7') {{}}\n"
                 "called menu.Append with args (-1, 'te8')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce8')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce8') {{}}\n"
                 "called menu.Append with args (-1, 'te9')\n"
                 "called MenuItem.__init__ with args () {}\n"
                 "called menu.AppendSeparator with args ()\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce9')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce9') {{}}\n"
                 "called menu.Append with args (-1, 'ts1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cs1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cs1') {{}}\n"
                 "called AcceleratorTable.__init__ with 1 AcceleratorEntries\n"
-                "called Frame.SetAcceleratorTable\n")
+                "called Gui.SetAcceleratorTable\n")
 
         result = testobj.init_menus(popup=True)
         assert isinstance(result, testee.wx.Menu)
@@ -1131,49 +1139,49 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'tf1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf1') {{}}\n"
                 "called menu.Append with args (-1, 'tf2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf2') {{}}\n"
                 "called menu.Append with args (-1, 'tv1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cv1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cv1') {{}}\n"
                 "called menu.AppendSeparator with args ()\n"
                 "called menu.Append with args (-1, 'te1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce1') {{}}\n"
                 "called menu.Append with args (-1, 'te2')\n"
                 "called MenuItem.__init__ with args () {}\n"
                 "called menu.AppendSeparator with args ()\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce2') {{}}\n"
                 "called menu.Append with args (-1, 'te3')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce3')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce3') {{}}\n"
                 "called menu.Append with args (-1, 'te4')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce4')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce4') {{}}\n"
                 "called menu.Append with args (-1, 'te5')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce5')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce5') {{}}\n"
                 "called menu.Append with args (-1, 'te6')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce6')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce6') {{}}\n"
                 "called menu.Append with args (-1, 'te7')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce7')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce7') {{}}\n"
                 "called menu.Append with args (-1, 'te8')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce8')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce8') {{}}\n"
                 "called menu.Append with args (-1, 'te9')\n"
                 "called MenuItem.__init__ with args () {}\n"
                 "called menu.AppendSeparator with args ()\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce9')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce9') {{}}\n"
                 "called menu.AppendSeparator with args ()\n"
                 "called menu.Append with args (-1, 'ts1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cs1')\n")
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cs1') {{}}\n")
         #         "called AcceleratorTable.__init__ with 1 AcceleratorEntries\n"
-        #         "called Frame.SetAcceleratorTable\n")
+        #         "called Gui.SetAcceleratorTable\n")
 
         testobj.editable = False
         result = testobj.init_menus()
@@ -1196,48 +1204,48 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'tf1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf1') {{}}\n"
                 "called menu.Append with args (-1, 'tf2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf2') {{}}\n"
                 "called menu.Append with args (-1, 'tv1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cv1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cv1') {{}}\n"
                 "called menuitem.GetId\n"
                 "called AcceleratorEntry.__init__ with args () {'cmd': 'NewID'}\n"
                 "called AcceleratorEntry.FromString with args ('yyy',)\n"
                 "called menu.Append with args (-1, 'te1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce1') {{}}\n"
                 "called menu.Append with args (-1, 'te2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce2') {{}}\n"
                 "called menu.Append with args (-1, 'te3')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce3')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce3') {{}}\n"
                 "called menu.Append with args (-1, 'te4')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce4')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce4') {{}}\n"
                 "called menu.Append with args (-1, 'te5')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce5')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce5') {{}}\n"
                 "called menu.Append with args (-1, 'te6')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce6')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce6') {{}}\n"
                 "called menu.Append with args (-1, 'te7')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce7')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce7') {{}}\n"
                 "called menu.Append with args (-1, 'te8')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce8')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce8') {{}}\n"
                 "called menu.Append with args (-1, 'te9')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce9')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce9') {{}}\n"
                 "called menu.Append with args (-1, 'ts1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cs1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cs1') {{}}\n"
                 "called AcceleratorTable.__init__ with 1 AcceleratorEntries\n"
-                "called Frame.SetAcceleratorTable\n")
+                "called Gui.SetAcceleratorTable\n")
 
         result = testobj.init_menus(popup=True)
         assert isinstance(result, testee.wx.Menu)
@@ -1253,45 +1261,45 @@ class TestGui:
                 "called Editor.get_menu_data\n"
                 "called menu.Append with args (-1, 'tf1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf1') {{}}\n"
                 "called menu.Append with args (-1, 'tf2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cf2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cf2') {{}}\n"
                 "called menu.Append with args (-1, 'tv1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cv1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cv1') {{}}\n"
                 "called menu.AppendSeparator with args ()\n"
                 "called menu.Append with args (-1, 'te1')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce1')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce1') {{}}\n"
                 "called menu.Append with args (-1, 'te2')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce2')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce2') {{}}\n"
                 "called menu.Append with args (-1, 'te3')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce3')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce3') {{}}\n"
                 "called menu.Append with args (-1, 'te4')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce4')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce4') {{}}\n"
                 "called menu.Append with args (-1, 'te5')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce5')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce5') {{}}\n"
                 "called menu.Append with args (-1, 'te6')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce6')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce6') {{}}\n"
                 "called menu.Append with args (-1, 'te7')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce7')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce7') {{}}\n"
                 "called menu.Append with args (-1, 'te8')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce8')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce8') {{}}\n"
                 "called menu.Append with args (-1, 'te9')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'ce9')\n"
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'ce9') {{}}\n"
                 "called menu.AppendSeparator with args ()\n"
                 "called menu.Append with args (-1, 'ts1\\txxx')\n"
                 "called MenuItem.__init__ with args () {}\n"
-                f"called Frame.Bind with args ({testee.wx.EVT_MENU}, 'cs1')\n")
+                f"called Gui.Bind with args ({testee.wx.EVT_MENU}, 'cs1') {{}}\n")
 
     def test_meldinfo(self, monkeypatch, capsys):
         """unittest for Gui.meldinfo
@@ -1369,21 +1377,25 @@ class TestGui:
         """
         def mock_show(self):
             print('called FileDialog.ShowModal')
+            return testee.wx.ID_OK
+        def mock_show_2(self):
+            print('called FileDialog.ShowModal')
             return testee.wx.ID_CANCEL
         monkeypatch.setattr(testee.wx, 'FileDialog', mockwx.MockFileDialog)
         testobj = self.setup_testobj(monkeypatch, capsys)
+        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show)
         assert testobj.file_to_read() == (True, 'dirname/filename')
         assert capsys.readouterr().out == (
-            "called FileDialog.__init__ with args"
+            f"called FileDialog.__init__ with args {testobj}"
             " () {'message': 'Choose a file', 'defaultDir': '/home/albert/projects/xmledit',"
             " 'wildcard': 'XML files (*.xml, *.XML)|*.xml;*.XML|All files (*.*)|*.*',"
             " 'style': 1}\n"
             "called FileDialog.ShowModal\n"
             "called FileDialog.GetPath\n")
-        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show)
+        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show_2)
         assert testobj.file_to_read() == (False, '')
         assert capsys.readouterr().out == (
-            "called FileDialog.__init__ with args"
+            f"called FileDialog.__init__ with args {testobj}"
             " () {'message': 'Choose a file', 'defaultDir': '/home/albert/projects/xmledit',"
             " 'wildcard': 'XML files (*.xml, *.XML)|*.xml;*.XML|All files (*.*)|*.*',"
             " 'style': 1}\n"
@@ -1394,22 +1406,26 @@ class TestGui:
         """
         def mock_show(self):
             print('called FileDialog.ShowModal')
+            return testee.wx.ID_OK
+        def mock_show_2(self):
+            print('called FileDialog.ShowModal')
             return testee.wx.ID_CANCEL
         monkeypatch.setattr(testee.wx, 'FileDialog', mockwx.MockFileDialog)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.editor = types.SimpleNamespace(xmlfn='path/to/xyz')
+        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show)
         assert testobj.file_to_save() == (True, 'dirname/filename')
         assert capsys.readouterr().out == (
-            "called FileDialog.__init__ with args"
+                f"called FileDialog.__init__ with args {testobj}"
             " () {'message': 'Save file as ...', 'defaultDir': 'path/to', 'defaultFile': 'xyz',"
             " 'wildcard': 'XML files (*.xml, *.XML)|*.xml;*.XML|All files (*.*)|*.*',"
             " 'style': 2}\n"
             "called FileDialog.ShowModal\n"
             "called FileDialog.GetPath\n")
-        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show)
+        monkeypatch.setattr(testee.wx.FileDialog, 'ShowModal', mock_show_2)
         assert testobj.file_to_save() == (False, '')
         assert capsys.readouterr().out == (
-            "called FileDialog.__init__ with args"
+            f"called FileDialog.__init__ with args {testobj}"
             " () {'message': 'Save file as ...', 'defaultDir': 'path/to', 'defaultFile': 'xyz',"
             " 'wildcard': 'XML files (*.xml, *.XML)|*.xml;*.XML|All files (*.*)|*.*',"
             " 'style': 2}\n"
@@ -1453,7 +1469,7 @@ class TestGui:
         monkeypatch.setattr(testee.wx.Frame, 'Close', mockwx.MockFrame.Close)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.quit('event')
-        assert capsys.readouterr().out == "called Frame.Close with arg False\n"
+        assert capsys.readouterr().out == "called Gui.Close with arg False\n"
 
     def test_on_keyup(self, monkeypatch, capsys):
         """unittest for Gui.on_keyup
@@ -1606,8 +1622,8 @@ def test_show_dialog(capsys):
         print('called Dialog.accept')
         counter += 1
         return counter > 1
-    dialog = mockwx.MockDialog('')
-    assert capsys.readouterr().out == "called Dialog.__init__ with args () {}\n"
+    dialog = mockwx.MockDialog('@')
+    assert capsys.readouterr().out == "called Dialog.__init__ with args @ () {}\n"
     dialog.accept = mock_accept
     dialog.ShowModal = mock_show
     assert not testee.show_dialog(dialog)
@@ -1652,8 +1668,9 @@ class TestDialogGui:
         assert isinstance(testobj.sizer, testee.wx.BoxSizer)
         assert isinstance(testobj.gsizer, testee.wx.GridBagSizer)
         assert capsys.readouterr().out == (
-                "called Dialog.__init__ with args () {'title': 'title', 'style': 536877120}\n"
-                "called Dialog.SetIcon with args ('icon',)\n"
+                f"called DialogGui.__init__ with args {parent}"
+                " () {'title': 'title', 'style': 536877120}\n"
+                "called DialogGui.SetIcon with args ('icon',)\n"
                 "called BoxSizer.__init__ with args (8,)\n"
                 "called GridSizer.__init__ with args (2, 2) {}\n")
 
@@ -1670,7 +1687,7 @@ class TestDialogGui:
                 "called StaticText.__init__ with args"
                 f" ({testobj},) {{'label': 'element name:  '}}\n"
                 "called GridSizer.Add with args"
-                " MockStaticText (('row', 'col'),) {'flag': 48, 'border': 5}\n")
+                " StaticText (('row', 'col'),) {'flag': 48, 'border': 5}\n")
         result = testobj.add_label('text', 'row', 'col', fullwidth=True)
         assert isinstance(result, testee.wx.StaticText)
         assert capsys.readouterr().out == (
@@ -1678,7 +1695,7 @@ class TestDialogGui:
                 f" ({testobj},) {{'label': 'element name:  '}}\n"
                 "called GridSizer.Cols\n"
                 "called GridSizer.Add with args"
-                " MockStaticText (('row', 'col'), (1, 'cols'), 48, 5)\n")
+                " StaticText (('row', 'col'), (1, 'cols'), 48, 5)\n")
 
     def test_add_lineinput(self, monkeypatch, capsys):
         """unittest for DialogGui.add_lineinput
@@ -1692,15 +1709,15 @@ class TestDialogGui:
         assert capsys.readouterr().out == (
                 f"called TextCtrl.__init__ with args ({testobj},) {{'size': (200, -1)}}\n"
                 "called GridSizer.Add with args"
-                " MockTextCtrl (('row', 'col'),) {'flag': 2080, 'border': 5}\n")
+                " TextCtrl (('row', 'col'),) {'flag': 2080, 'border': 5}\n")
         result = testobj.add_lineinput('row', 'col', 'text', 'callback')
         assert isinstance(result, testee.wx.TextCtrl)
         assert capsys.readouterr().out == (
                 f"called TextCtrl.__init__ with args ({testobj},) {{'size': (200, -1)}}\n"
                 "called GridSizer.Add with args"
-                " MockTextCtrl (('row', 'col'),) {'flag': 2080, 'border': 5}\n"
-                "called text.SetValue with args ('text',)\n"
-                f"called TextCtrl.Bind with args ({testee.wx.EVT_TEXT}, 'callback')\n")
+                " TextCtrl (('row', 'col'),) {'flag': 2080, 'border': 5}\n"
+                "called TextCtrl.SetValue with arg `text`\n"
+                f"called TextCtrl.Bind with args ({testee.wx.EVT_TEXT}, 'callback') {{}}\n")
 
     def test_add_checkbox(self, monkeypatch, capsys):
         """unittest for DialogGui.add_checkbox
@@ -1713,12 +1730,12 @@ class TestDialogGui:
         assert isinstance(result, testee.wx.CheckBox)
         assert capsys.readouterr().out == (
                 f"called CheckBox.__init__ with args ({testobj},) {{'label': 'text'}}\n"
-                "called GridSizer.Add with args MockCheckBox (('row', 'col'),) {'flag': 2048}\n")
+                "called GridSizer.Add with args CheckBox (('row', 'col'),) {'flag': 2048}\n")
         result = testobj.add_checkbox('text', 'row', 'col', readonly=True)
         assert isinstance(result, testee.wx.CheckBox)
         assert capsys.readouterr().out == (
                 f"called CheckBox.__init__ with args ({testobj},) {{'label': 'text'}}\n"
-                "called GridSizer.Add with args MockCheckBox (('row', 'col'),) {'flag': 2048}\n"
+                "called GridSizer.Add with args CheckBox (('row', 'col'),) {'flag': 2048}\n"
                 "called CheckBox.Enable with arg False\n")
 
     def test_add_combobox(self, monkeypatch, capsys):
@@ -1732,8 +1749,8 @@ class TestDialogGui:
         assert isinstance(result, testee.wx.ComboBox)
         assert capsys.readouterr().out == (
                 f"called ComboBox.__init__ with args ({testobj},) {{'size': (120, -1)}}\n"
-                "called combobox.AppendItems with args (['items'],)\n"
-                "called GridSizer.Add with args MockComboBox (('row', 'col'),)\n")
+                "called ComboBox.AppendItems with args (['items'],)\n"
+                "called GridSizer.Add with args ComboBox (('row', 'col'),)\n")
 
     def test_add_textinput(self, monkeypatch, capsys):
         """unittest for DialogGui.add_textinput
@@ -1747,7 +1764,7 @@ class TestDialogGui:
         assert capsys.readouterr().out == (
                 "called TextCtrl.__init__ with args"
                 f" ({testobj},) {{'size': (300, 140), 'style': 32}}\n"
-                "called GridSizer.Add with args MockTextCtrl (('row', 'col'), (1, 2), 496)\n")
+                "called GridSizer.Add with args TextCtrl (('row', 'col'), (1, 2), 496)\n")
 
     def test_add_buttons(self, monkeypatch, capsys):
         """unittest for DialogGui.add_buttons
@@ -1764,14 +1781,14 @@ class TestDialogGui:
                 "called BoxSizer.__init__ with args (4,)\n"
                 f"called Button.__init__ with args ({testobj},) {{'id': 5003}}\n"
                 f"called Button.Bind with args ({testee.wx.EVT_BUTTON}, {testobj.accept}) {{}}\n"
-                "called hori sizer.Add with args MockButton (0, 8432, 2)\n"
+                "called hori sizer.Add with args Button (0, 8432, 2)\n"
                 f"called Button.__init__ with args ({testobj},) {{'id': 5101}}\n"
-                "called hori sizer.Add with args MockButton (0, 8432, 2)\n"
+                "called hori sizer.Add with args Button (0, 8432, 2)\n"
                 f"called Button.__init__ with args ({testobj},) {{'label': 'text'}}\n"
                 f"called Button.Bind with args ({testee.wx.EVT_BUTTON}, 'callback') {{}}\n"
-                "called hori sizer.Add with args MockButton (0, 8432, 2)\n"
-                "called  sizer.Add with args MockBoxSizer (0, 2544, 2)\n"
-                "called dialog.SetAffirmativeId with args (5003,)\n")
+                "called hori sizer.Add with args Button (0, 8432, 2)\n"
+                "called  sizer.Add with args BoxSizer (0, 2544, 2)\n"
+                "called DialogGui.SetAffirmativeId with args (5003,)\n")
 
     def test_finish_display(self, monkeypatch, capsys):
         """unittest for DialogGui.finish_display
@@ -1783,11 +1800,11 @@ class TestDialogGui:
         testobj.sizer = mockwx.MockBoxSizer()
         assert capsys.readouterr().out == "called BoxSizer.__init__ with args ()\n"
         testobj.finish_display()
-        assert capsys.readouterr().out == ("called dialog.SetSizer with args ( sizer,)\n"
-                                           "called dialog.SetAutoLayout with args (True,)\n"
+        assert capsys.readouterr().out == ("called DialogGui.SetSizer with args ( sizer,)\n"
+                                           "called DialogGui.SetAutoLayout with args (True,)\n"
                                            f"called  sizer.Fit with args ({testobj},)\n"
                                            f"called  sizer.SetSizeHints with args ({testobj},)\n"
-                                           "called dialog.Layout with args ()\n")
+                                           "called DialogGui.Layout with args ()\n")
 
     def test_set_lineinput_text(self, monkeypatch, capsys):
         """unittest for DialogGui.set_lineinput_text
@@ -1796,7 +1813,7 @@ class TestDialogGui:
         assert capsys.readouterr().out == "called TextCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.set_lineinput_text(tb, 'text')
-        assert capsys.readouterr().out == "called text.SetValue with args ('text',)\n"
+        assert capsys.readouterr().out == "called TextCtrl.SetValue with arg `text`\n"
 
     def test_set_checkbox_state(self, monkeypatch, capsys):
         """unittest for DialogGui.set_checkbox_state
@@ -1814,7 +1831,7 @@ class TestDialogGui:
         assert capsys.readouterr().out == "called ComboBox.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.set_combobox_index(cmb, 'value')
-        assert capsys.readouterr().out == "called combobox.SetSelection with args ('value',)\n"
+        assert capsys.readouterr().out == "called ComboBox.SetSelection with args ('value',)\n"
 
     def test_set_textinput_text(self, monkeypatch, capsys):
         """unittest for DialogGui.set_textinput_text
@@ -1823,7 +1840,7 @@ class TestDialogGui:
         assert capsys.readouterr().out == "called TextCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.set_textinput_text(tb, 'text')
-        assert capsys.readouterr().out == "called text.SetValue with args ('text',)\n"
+        assert capsys.readouterr().out == "called TextCtrl.SetValue with arg `text`\n"
 
     def test_get_lineinput_text(self, monkeypatch, capsys):
         """unittest for DialogGui.get_lineinput_text
@@ -1831,8 +1848,8 @@ class TestDialogGui:
         tb = mockwx.MockTextCtrl()
         assert capsys.readouterr().out == "called TextCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_lineinput_text(tb) == "value from textctrl"
-        assert capsys.readouterr().out == "called text.GetValue\n"
+        assert testobj.get_lineinput_text(tb) == "value from TextCtrl"
+        assert capsys.readouterr().out == "called TextCtrl.GetValue\n"
 
     def test_get_checkbox_state(self, monkeypatch, capsys):
         """unittest for DialogGui.get_checkbox_state
@@ -1840,7 +1857,7 @@ class TestDialogGui:
         cb = mockwx.MockCheckBox()
         assert capsys.readouterr().out == "called CheckBox.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_checkbox_state(cb) == "value from checkbox"
+        assert not testobj.get_checkbox_state(cb)
         assert capsys.readouterr().out == "called checkbox.GetValue\n"
 
     def test_get_combobox_index(self, monkeypatch, capsys):
@@ -1850,7 +1867,7 @@ class TestDialogGui:
         assert capsys.readouterr().out == "called ComboBox.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         assert testobj.get_combobox_index(cmb) == "selection"
-        assert capsys.readouterr().out == "called combobox.GetSelection\n"
+        assert capsys.readouterr().out == "called ComboBox.GetSelection\n"
 
     def test_get_combobox_itemtext(self, monkeypatch, capsys):
         """unittest for DialogGui.get_combobox_itemtext
@@ -1858,8 +1875,8 @@ class TestDialogGui:
         cmb = mockwx.MockComboBox()
         assert capsys.readouterr().out == "called ComboBox.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_combobox_itemtext(cmb, 'indx') == "strindx"
-        assert capsys.readouterr().out == "called combobox.GetString with args ('indx',)\n"
+        assert testobj.get_combobox_itemtext(cmb, 'indx') == "value indx from ComboBox"
+        assert capsys.readouterr().out == "called ComboBox.GetString with args ('indx',)\n"
 
     def test_get_textinput_text(self, monkeypatch, capsys):
         """unittest for DialogGui.get_textinput_text
@@ -1867,14 +1884,14 @@ class TestDialogGui:
         tb = mockwx.MockTextCtrl()
         assert capsys.readouterr().out == "called TextCtrl.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.get_textinput_text(tb) == "value from textctrl"
-        assert capsys.readouterr().out == "called text.GetValue\n"
+        assert testobj.get_textinput_text(tb) == "value from TextCtrl"
+        assert capsys.readouterr().out == "called TextCtrl.GetValue\n"
 
     def test_set_focus_to(self, monkeypatch, capsys):
         """unittest for DialogGui.set_focus_to
         """
         field = mockwx.MockControl()
-        assert capsys.readouterr().out == "called Control.__init__\n"
+        assert capsys.readouterr().out == "called Control.__init__ with args () {}\n"
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.set_focus_to(field)
         assert capsys.readouterr().out == ("called Control.SetFocus\n")
